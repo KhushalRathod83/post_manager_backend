@@ -46,6 +46,18 @@ cron.schedule('* * * * *', async () => {
     }
 });
 
+// --- TASK 1: API ROUTE ---
+// Isse Flutter se aane wala data Database mein save hoga
+app.post('/posts', async (req, res) => {
+    try {
+        const newPost = new Post(req.body); // Data receive karein
+        await newPost.save();               // Database mein save karein
+        console.log("📥 New Post Saved to Database!");
+        res.status(201).json(newPost);      // Success message bhejein
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
 app.get('/', (req, res) => {
     res.send('Server is running with Database and Post Schema!');
 });

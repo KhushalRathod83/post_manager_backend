@@ -1,68 +1,42 @@
 const express = require('express');
-const cron = require('node-cron');
 const cors = require('cors');
 const mongoose = require('mongoose');
+require('dotenv').config();
 
 const app = express();
-app.use(express.json());
+
 app.use(cors());
+app.use(express.json());
 
-// --- DATABASE SETUP ---
-// Maine wahi stable link dali hai jo ISP issues ko bypass karti hai
-const mongoURI = "mongodb://localhost:27017/myPostManager";
+// MongoDB Connection - Ab Cloud par
+mongoose.connect(process.env.MONGODB_URI)
+    .then(() => console.log("✅ Cloud MongoDB Connected Successfully!"))
+    .catch((err) => console.log("❌ Connection Error: ", err.message));
 
-mongoose.connect(mongoURI, {
-    serverSelectionTimeoutMS: 5000
-})
-.then(() => console.log("✅ MongoDB Connected Successfully!"))
-.catch((err) => console.log("❌ MongoDB Connection Error: ", err.message));
-
-// Post Schema
-const postSchema = new mongoose.Schema({
-    content: String,
-    platforms: [String],
-    scheduledDate: Date,
-    status: { type: String, default: 'pending' }
+const postSchema = new mongoose.Schema({ 
+    title: String, 
+    content: String 
 });
-
 const Post = mongoose.model('Post', postSchema);
 
-// --- AUTOMATION ENGINE ---
-cron.schedule('* * * * *', async () => {
-    console.log('--- Robot checking for posts at: ' + new Date().toLocaleTimeString() + ' ---');
-    
-    try {
-        const now = new Date();
-        const postsToPublish = await Post.find({
-            status: 'pending',
-            scheduledDate: { $lte: now }
-        });
-
-        if (postsToPublish.length > 0) {
-            console.log(`🚀 Found ${postsToPublish.length} posts to publish!`);
-        }
-    } catch (error) {
-        console.error("Scheduler Error:", error);
-    }
+app.get('/posts', async (req, res) => { 
+    res.json(await Post.find()); 
 });
 
-// --- TASK 1: API ROUTE ---
-// Isse Flutter se aane wala data Database mein save hoga
 app.post('/posts', async (req, res) => {
-    try {
-        const newPost = new Post(req.body); // Data receive karein
-        await newPost.save();               // Database mein save karein
-        console.log("📥 New Post Saved to Database!");
-        res.status(201).json(newPost);      // Success message bhejein
-    } catch (err) {
-        res.status(400).json({ error: err.message });
-    }
-});
-app.get('/', (req, res) => {
-    res.send('Server is running with Database and Post Schema!');
+    const newPost = new Post(req.body);
+    res.status(201).json(await newPost.save());
 });
 
-const PORT = 5000;
-app.listen(PORT, () => {
-    console.log(`🚀 Server started on http://localhost:${PORT}`);
+app.delete('/posts/:id', async (req, res) => {
+    await Post.findByIdAndDelete(req.params.id);
+    res.json({ message: "Deleted" });
 });
+
+app.put('/posts/:id', async (req, res) => {
+    const updated = await Post.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    res.json(updated);
+});
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`🚀 Server is running on port ${PORT}`));

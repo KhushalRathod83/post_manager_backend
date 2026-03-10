@@ -8,10 +8,10 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// MongoDB Connection - Ab Cloud par
+// MongoDB Atlas Connection
 mongoose.connect(process.env.MONGODB_URI)
-    .then(() => console.log("✅ Cloud MongoDB Connected Successfully!"))
-    .catch((err) => console.log("❌ Connection Error: ", err.message));
+    .then(() => console.log("✅ Cloud MongoDB Connected!"))
+    .catch((err) => console.log("❌ Error: ", err.message));
 
 const postSchema = new mongoose.Schema({ 
     title: String, 
@@ -39,4 +39,4 @@ app.put('/posts/:id', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`🚀 Server is running on port ${PORT}`));
+app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
